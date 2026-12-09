@@ -1,0 +1,1190 @@
+{
+  "name": "AI Operations Centre",
+  "nodes": [
+    {
+      "id": "c1704ee8-a6fa-4368-bba2-6373ad5b2529",
+      "name": "Admin Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ops-admin",
+        "responseMode": "responseNode"
+      },
+      "webhookId": "6a09efe8-95cb-4815-8b5f-9391bb46edea"
+    },
+    {
+      "id": "253d32f8-c457-4023-8b67-b92fe075191e",
+      "name": "Administration Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        336,
+        128
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.request }}",
+        "options": {
+          "systemMessage": "You are the administration agent of a small business. You handle internal admin requests such as looking up customers, updating customer status or notes, and summarising the customer base. Use admin_get_customers to read the CRM and admin_update_customer to change a customer (identified by email). Be concise and state exactly what you did."
+        }
+      }
+    },
+    {
+      "id": "d047b427-8961-4974-8228-9901effc8650",
+      "name": "Claude (Admin)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        272,
+        352
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "id": "dbc82884-7d10-4ccf-b974-b0c00974f7b7",
+      "name": "admin_get_customers",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        352
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "OuLYqnx2dY427xqJ",
+          "cachedResultName": "ops_crm_customers"
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "cbe6432e-3646-491d-a022-55263c72d6c1",
+      "name": "admin_update_customer",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        352
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "OuLYqnx2dY427xqJ",
+          "cachedResultName": "ops_crm_customers"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('email', 'Email of the customer to update') }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('status', 'New status: active, trial or churned') }}",
+            "notes": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('notes', 'Updated notes for the customer') }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "195263b9-86cd-47c5-8937-3288d10e0cb5",
+      "name": "Log Admin Task",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        128
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pZW1Q5CoYf3mfmH4",
+          "cachedResultName": "ops_task_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agent": "administration",
+            "request": "={{ $('Admin Request').item.json.body.request }}",
+            "result": "={{ $json.output }}",
+            "status": "completed"
+          },
+          "schema": [
+            {
+              "id": "agent",
+              "displayName": "agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "request",
+              "displayName": "request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "42faff00-755b-4464-8563-ebb6bc8d2232",
+      "name": "Respond Admin",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        960,
+        128
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { agent: 'administration', result: $('Administration Agent').item.json.output } }}"
+      }
+    },
+    {
+      "id": "29f50b30-3402-4e9b-ad17-69a34fca47de",
+      "name": "Customer Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        224
+      ],
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "authentication": "none",
+        "initialMessages": "Hi! Welcome to support. How can we help you today?",
+        "options": {
+          "responseMode": "streaming"
+        }
+      },
+      "webhookId": "df82cc7b-e3a4-41e1-b5bb-f01c9e40481a"
+    },
+    {
+      "id": "c9b53f2b-b3f9-49ac-ba95-0f336780ba40",
+      "name": "Call Centre Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        272,
+        352
+      ],
+      "parameters": {
+        "promptType": "auto",
+        "options": {
+          "systemMessage": "You are a friendly call centre agent for a software company. Answer customer enquiries about their plan, status and account. Use lookup_customers to find the customer by name or email before answering account questions. Never reveal other customers' data. If you cannot resolve an enquiry, say it will be escalated to a human."
+        }
+      }
+    },
+    {
+      "id": "8137c423-2106-4294-a07f-3f3c7cee8071",
+      "name": "Claude (Call Centre)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        288,
+        576
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "id": "24e2143f-1dc2-49fa-bec7-090309ec9bc5",
+      "name": "lookup_customers",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        576
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "OuLYqnx2dY427xqJ",
+          "cachedResultName": "ops_crm_customers"
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "4545a242-6da8-4b64-ab9e-d6fb018dd7fd",
+      "name": "Log Call Centre Task",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        352
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pZW1Q5CoYf3mfmH4",
+          "cachedResultName": "ops_task_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agent": "call_centre",
+            "request": "={{ $('Customer Chat').item.json.chatInput }}",
+            "result": "={{ $json.output }}",
+            "status": "completed"
+          },
+          "schema": [
+            {
+              "id": "agent",
+              "displayName": "agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "request",
+              "displayName": "request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a737e87e-7542-4f68-992a-c505c57d7063",
+      "name": "Web Chat Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        640
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ops-chat",
+        "responseMode": "responseNode"
+      },
+      "webhookId": "575b6c16-ed4d-404c-ae77-257b5eb23a42"
+    },
+    {
+      "id": "b02af5c2-bd9b-4a58-b2cf-1563bebcf105",
+      "name": "Call Centre Agent (Web)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        272,
+        768
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Conversation so far:\n{{ $json.body.history || \"(none)\" }}\n\nCustomer message: {{ $json.body.message }}",
+        "options": {
+          "systemMessage": "You are a friendly call centre agent for a software company. Answer customer enquiries about their plan, status and account. Use web_lookup_customers to find the customer by name or email before answering account questions. Never reveal other customers' data. If you cannot resolve an enquiry, say it will be escalated to a human. Keep replies short."
+        }
+      }
+    },
+    {
+      "id": "b5aaae67-46b3-43c2-8ac0-6f70fde87daa",
+      "name": "Claude (Web Chat)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        288,
+        992
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "id": "f148401e-ccb9-4b72-9158-f8568384c6a7",
+      "name": "web_lookup_customers",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        992
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "OuLYqnx2dY427xqJ",
+          "cachedResultName": "ops_crm_customers"
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "6f56cc24-7de4-4db7-b366-bcb22041143f",
+      "name": "Log Web Chat Task",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        768
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pZW1Q5CoYf3mfmH4",
+          "cachedResultName": "ops_task_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agent": "call_centre",
+            "request": "={{ $('Web Chat Request').item.json.body.message }}",
+            "result": "={{ $json.output }}",
+            "status": "completed"
+          },
+          "schema": [
+            {
+              "id": "agent",
+              "displayName": "agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "request",
+              "displayName": "request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9b24a0e5-2c68-4717-bc97-0f0cfb3424a5",
+      "name": "Respond Web Chat",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        848,
+        768
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { agent: 'call_centre', reply: $('Call Centre Agent (Web)').item.json.output } }}"
+      }
+    },
+    {
+      "id": "f318d61e-c6cd-46a2-bf35-466d818fb980",
+      "name": "App Page Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        832
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "ops-app",
+        "responseMode": "responseNode"
+      },
+      "webhookId": "1c30f002-c10d-462c-a58c-4c97cf1276f0"
+    },
+    {
+      "id": "3bcb5f69-feb3-4068-9963-c7b7c6800671",
+      "name": "Respond App Page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        272,
+        960
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>askOsca | AI Operations Centre</title>\n<link href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Open+Sans:wght@400;600&display=swap\" rel=\"stylesheet\">\n<style>\n:root{--navy:#0b455f;--blue:#2ea3f2;--sky:#5fbae9;--lime:#d7df27;--teal:#7EBEC5;--bg:#f3f7fa;--line:#e1ebf1;--ink:#1d2b36;--mut:#6b7c8a}\n*{box-sizing:border-box}\nbody{margin:0;font-family:'Open Sans',Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}\nh1,h2,h3{font-family:Montserrat,sans-serif;margin:0;color:var(--navy)}\naside{width:240px;background:var(--navy);color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex-shrink:0}\n.brand{padding:1.4rem 1.4rem 1.1rem;border-bottom:1px solid #ffffff22}\n.brand b{font-family:Montserrat,sans-serif;font-size:1.35rem;letter-spacing:.01em}\n.brand b span{color:var(--lime)}\n.brand small{display:block;color:var(--teal);margin-top:.2rem;font-size:.75rem}\nnav{padding:1rem .7rem;flex:1}\nnav button{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;background:none;border:0;color:#cfe3ec;font:600 .88rem 'Open Sans';padding:.75rem .9rem;border-radius:6px;cursor:pointer;margin-bottom:.2rem;border-left:3px solid transparent}\nnav button:hover{background:#ffffff14;color:#fff}\nnav button.on{background:#ffffff1f;color:#fff;border-left-color:var(--lime)}\n.side-foot{padding:1rem 1.4rem;border-top:1px solid #ffffff22;font-size:.75rem;color:var(--teal)}\n.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);margin-right:6px}.dot.off{background:#ff6b6b}\n.wrap{flex:1;min-width:0;display:flex;flex-direction:column}\n.top{background:#fff;border-bottom:1px solid var(--line);padding:1.1rem 2rem;display:flex;justify-content:space-between;align-items:center}\n.top h1{font-size:1.25rem}.top p{margin:.15rem 0 0;color:var(--mut);font-size:.83rem}\nmain{padding:1.6rem 2rem 2.5rem}\n.view{display:none}.view.on{display:block}\n.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:1.1rem}\n.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.2rem;min-width:0;box-shadow:0 1px 2px #0b455f0d}\n.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}.c3{grid-column:span 3}\n.card h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin-bottom:.9rem;font-weight:600}\n.kpi .v{font-family:Montserrat,sans-serif;font-size:2.1rem;font-weight:700;color:var(--navy);line-height:1}\n.kpi .l{font-size:.8rem;color:var(--mut);margin-top:.45rem}\n.kpi{border-top:3px solid var(--blue)}.kpi.w{border-top-color:#e8a33d}.kpi.g{border-top-color:#7bb33a}.kpi.n{border-top-color:var(--navy)}\ntextarea,input,select{width:100%;font:inherit;font-size:.9rem;padding:.65rem .8rem;border:1px solid #cdd9e1;border-radius:6px;background:#fff;color:var(--ink)}\ntextarea:focus,input:focus,select:focus{outline:2px solid #2ea3f244;border-color:var(--blue)}\n.btn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:.65rem 1.3rem;font:600 .85rem Montserrat,sans-serif;cursor:pointer}\n.btn:hover{background:var(--navy)}.btn:disabled{opacity:.55;cursor:wait}\n.chip{background:#eef6fb;color:var(--navy);border:1px solid #d3e5ef;border-radius:999px;padding:.35rem .8rem;font:600 .76rem 'Open Sans';cursor:pointer;margin:0 .35rem .45rem 0}\n.chip:hover{background:var(--lime);border-color:var(--lime)}\n.row{display:flex;gap:.6rem;align-items:center;margin-top:.7rem}\n.out{white-space:pre-wrap;background:#f6fafc;border:1px solid var(--line);border-radius:6px;padding:.8rem;margin-top:.8rem;min-height:3rem;font-size:.87rem}\n.muted{color:var(--mut);font-size:.8rem}\n.bar{display:flex;align-items:center;gap:.6rem;margin:.55rem 0;font-size:.84rem}\n.bar .n{width:105px;text-transform:capitalize}.bar .t{flex:1;background:#e7f0f5;border-radius:6px;height:10px}.bar .f{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--sky))}.bar .x{width:28px;text-align:right;font-weight:600;color:var(--navy)}\ntable{width:100%;border-collapse:collapse;font-size:.85rem}\nth{text-align:left;padding:.6rem .7rem;font:600 .72rem Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);border-bottom:2px solid var(--line);position:sticky;top:0;background:#fff}\ntd{padding:.65rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}\ntr:hover td{background:#f8fbfd}\n.tw{max-height:430px;overflow:auto}\n.b{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;background:#e7f0f5;color:var(--navy);text-transform:capitalize}\n.b.completed,.b.active{background:#e4f3cf;color:#4a6d0a}.b.failed,.b.churned{background:#fde3e3;color:#a22}.b.trial,.b.pending{background:#fff1cc;color:#865f00}\n.chat{display:flex;flex-direction:column;height:560px}\n.msgs{flex:1;overflow-y:auto;background:#f6fafc;border:1px solid var(--line);border-radius:8px;padding:1rem}\n.m{margin:.55rem 0;padding:.65rem .95rem;border-radius:12px;max-width:80%;font-size:.9rem;white-space:pre-wrap;line-height:1.5}\n.m.u{background:var(--navy);color:#fff;margin-left:auto;border-bottom-right-radius:3px}\n.m.a{background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}\n.m.a b{color:var(--navy)}\n.hero{background:linear-gradient(120deg,var(--navy),#12628a);color:#fff;border-radius:10px;padding:1.4rem 1.6rem;margin-bottom:1.1rem;border-bottom:4px solid var(--lime)}\n.hero h2{color:#fff;font-size:1.15rem;text-transform:none;letter-spacing:0;margin-bottom:.35rem}\n.hero p{margin:0;color:#cfe6f1;font-size:.88rem}\n@media(max-width:980px){aside{display:none}.c8,.c7,.c6,.c5,.c4,.c3{grid-column:span 12}main{padding:1rem}}\n</style>\n</head>\n<body>\n<aside>\n  <div class=\"brand\"><b>ask<span>Osca</span></b><small>AI Operations Centre</small></div>\n  <nav id=\"nav\">\n    <button data-v=\"overview\" class=\"on\">Overview</button>\n    <button data-v=\"company\">Company assistant</button>\n    <button data-v=\"admin\">Administration agent</button>\n    <button data-v=\"support\">Call centre agent</button>\n    <button data-v=\"customers\">Customers</button>\n    <button data-v=\"activity\">Activity log</button>\n  </nav>\n  <div class=\"side-foot\"><span class=\"dot\" id=\"dot\"></span><span id=\"upd\">Connecting...</span></div>\n</aside>\n<div class=\"wrap\">\n  <div class=\"top\"><div><h1 id=\"title\">Overview</h1><p id=\"sub\">Live view of tasks, agents and customers</p></div><button class=\"btn\" id=\"refresh\">Refresh</button></div>\n  <main>\n\n  <div class=\"view on\" id=\"v-overview\">\n    <div class=\"grid\">\n      <div class=\"card kpi n c3\"><h2>Total tasks</h2><div class=\"v\" id=\"k-total\">-</div><div class=\"l\">handled by all agents</div></div>\n      <div class=\"card kpi g c3\"><h2>Completion rate</h2><div class=\"v\" id=\"k-rate\">-</div><div class=\"l\" id=\"k-rate-l\">&nbsp;</div></div>\n      <div class=\"card kpi w c3\"><h2>Needs attention</h2><div class=\"v\" id=\"k-attn\">-</div><div class=\"l\">failed or pending tasks</div></div>\n      <div class=\"card kpi c3\"><h2>Active customers</h2><div class=\"v\" id=\"k-cust\">-</div><div class=\"l\" id=\"k-cust-l\">&nbsp;</div></div>\n      <div class=\"card c4\"><h2>Workload by agent</h2><div id=\"agents\"></div></div>\n      <div class=\"card c4\"><h2>Customers by plan</h2><div id=\"plans\"></div></div>\n      <div class=\"card c4\"><h2>Customers by status</h2><div id=\"statuses\"></div></div>\n      <div class=\"card c12\"><h2>Latest activity</h2><div class=\"tw\" style=\"max-height:300px\"><table><thead><tr><th>Time</th><th>Agent</th><th>Request</th><th>Status</th></tr></thead><tbody id=\"recent\"></tbody></table></div></div>\n    </div>\n  </div>\n\n  <div class=\"view\" id=\"v-company\">\n    <div class=\"hero\"><h2>askOsca Company Assistant</h2><p>Ask about our services, process, data quality, markets, results and clients. Answers come from askosca.com content.</p></div>\n    <div class=\"card chat\">\n      <div class=\"msgs\" id=\"cmsgs\"></div>\n      <div style=\"margin-top:.8rem\" id=\"csamples\">\n        <button class=\"chip\">What services does askOsca offer?</button>\n        <button class=\"chip\">How does the data verification work?</button>\n        <button class=\"chip\">Which regions do we operate in?</button>\n        <button class=\"chip\">What results have we delivered?</button>\n        <button class=\"chip\">What is our sales methodology?</button>\n        <button class=\"chip\">Do we charge if an email is not found?</button>\n      </div>\n      <div class=\"row\" style=\"margin-top:.2rem\"><input id=\"cmsg\" placeholder=\"Ask a company question...\"><button class=\"btn\" id=\"csend\">Ask</button></div>\n    </div>\n  </div>\n\n  <div class=\"view\" id=\"v-admin\">\n    <div class=\"grid\"><div class=\"card c8\">\n      <h2>Administration agent</h2>\n      <p class=\"muted\" style=\"margin-top:0\">Reads and updates CRM customer records. Every task is logged.</p>\n      <div id=\"chips\">\n        <button class=\"chip\">Summarise all customer accounts</button>\n        <button class=\"chip\">List customers on trial and suggest follow-ups</button>\n        <button class=\"chip\">List churned customers with notes</button>\n        <button class=\"chip\">Upgrade Alan Turing to the Pro plan and set status to active</button>\n        <button class=\"chip\">Add a note to Ada Lovelace: renewal call booked</button>\n      </div>\n      <textarea id=\"req\" rows=\"4\" placeholder=\"Describe the admin task\"></textarea>\n      <div class=\"row\"><button class=\"btn\" id=\"send-admin\">Run task</button></div>\n      <div class=\"out\" id=\"admin-out\">Results appear here.</div>\n    </div></div>\n  </div>\n\n  <div class=\"view\" id=\"v-support\">\n    <div class=\"card chat\">\n      <h2>Call centre agent</h2>\n      <div class=\"msgs\" id=\"log\"></div>\n      <div style=\"margin-top:.8rem\" id=\"samples\">\n        <button class=\"chip\">Which plan is Ada Lovelace on?</button>\n        <button class=\"chip\">Is Grace Hopper's account active?</button>\n        <button class=\"chip\">I want to cancel my subscription</button>\n      </div>\n      <div class=\"row\" style=\"margin-top:.2rem\"><input id=\"msg\" placeholder=\"Type a customer enquiry...\"><button class=\"btn\" id=\"send-chat\">Send</button></div>\n    </div>\n  </div>\n\n  <div class=\"view\" id=\"v-customers\">\n    <div class=\"card\">\n      <h2>Customer directory</h2>\n      <div class=\"row\" style=\"margin:0 0 .8rem\"><input id=\"q\" placeholder=\"Search name, email or plan\" style=\"max-width:340px\"><select id=\"f-cstatus\" style=\"max-width:180px\"><option value=\"\">All statuses</option></select></div>\n      <div class=\"tw\"><table><thead><tr><th>Customer</th><th>Email</th><th>Plan</th><th>Status</th><th>Notes</th></tr></thead><tbody id=\"cust\"></tbody></table></div>\n    </div>\n  </div>\n\n  <div class=\"view\" id=\"v-activity\">\n    <div class=\"card\">\n      <h2>Activity log</h2>\n      <div class=\"row\" style=\"margin:0 0 .8rem\"><select id=\"f-agent\" style=\"max-width:200px\"><option value=\"\">All agents</option></select><select id=\"f-status\" style=\"max-width:200px\"><option value=\"\">All statuses</option></select></div>\n      <div class=\"tw\"><table><thead><tr><th>Time</th><th>Agent</th><th>Request</th><th>Result</th><th>Status</th></tr></thead><tbody id=\"feed\"></tbody></table></div>\n    </div>\n  </div>\n\n  </main>\n</div>\n<script>\nvar BASE = 'https://curwin-projects.app.n8n.cloud/webhook';\nvar $ = function (id) { return document.getElementById(id); };\nvar DATA = {tasks: [], customers: []};\nvar TITLES = {overview: ['Overview', 'Live view of tasks, agents and customers'], company: ['Company assistant', 'Ask questions about askOsca'], admin: ['Administration agent', 'Manage customer records with AI'], support: ['Call centre agent', 'Handle customer enquiries'], customers: ['Customers', 'CRM records'], activity: ['Activity log', 'Every task completed by your agents']};\n\nfunction esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }\nfunction badge(s) { var k = String(s || '').toLowerCase(); return '<span class=\"b ' + esc(k) + '\">' + esc(s || '-') + '</span>'; }\nfunction count(arr, key) { var o = {}; arr.forEach(function (r) { var k = r[key] || 'unknown'; o[k] = (o[k] || 0) + 1; }); return o; }\nfunction when(t) { return t ? new Date(t).toLocaleString() : ''; }\nfunction bars(el, obj) {\n  var keys = Object.keys(obj), max = Math.max.apply(null, keys.map(function (k) { return obj[k]; }).concat([1]));\n  $(el).innerHTML = keys.length ? keys.map(function (k) {\n    return '<div class=\"bar\"><span class=\"n\">' + esc(k.replace(/_/g, ' ')) + '</span><span class=\"t\"><div class=\"f\" style=\"width:' + Math.round(obj[k] / max * 100) + '%\"></div></span><span class=\"x\">' + obj[k] + '</span></div>';\n  }).join('') : '<span class=\"muted\">No data yet</span>';\n}\nfunction fill(sel, vals) {\n  var cur = sel.value, first = sel.options[0].outerHTML;\n  sel.innerHTML = first + vals.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join('');\n  sel.value = cur;\n}\nfunction renderFeed() {\n  var fa = $('f-agent').value, fs = $('f-status').value;\n  var rows = DATA.tasks.filter(function (t) { return (!fa || t.agent === fa) && (!fs || t.status === fs); }).slice(0, 100);\n  $('feed').innerHTML = rows.map(function (t) {\n    return '<tr><td>' + esc(when(t.createdAt)) + '</td><td>' + esc(t.agent) + '</td><td>' + esc(t.request) + '</td><td>' + esc(String(t.result || '').slice(0, 200)) + '</td><td>' + badge(t.status) + '</td></tr>';\n  }).join('') || '<tr><td colspan=\"5\" class=\"muted\">No tasks match.</td></tr>';\n}\nfunction renderCust() {\n  var q = $('q').value.toLowerCase(), fs = $('f-cstatus').value;\n  $('cust').innerHTML = DATA.customers.filter(function (c) {\n    return (!q || (c.customer_name + ' ' + c.email + ' ' + c.plan).toLowerCase().indexOf(q) >= 0) && (!fs || c.status === fs);\n  }).map(function (c) {\n    return '<tr><td><b>' + esc(c.customer_name) + '</b></td><td>' + esc(c.email) + '</td><td>' + esc(c.plan) + '</td><td>' + badge(c.status) + '</td><td>' + esc(c.notes) + '</td></tr>';\n  }).join('') || '<tr><td colspan=\"5\" class=\"muted\">No customers.</td></tr>';\n}\nfunction render() {\n  var t = DATA.tasks, c = DATA.customers;\n  var done = t.filter(function (x) { return x.status === 'completed'; }).length;\n  var attn = t.filter(function (x) { return x.status && x.status !== 'completed'; }).length;\n  var act = c.filter(function (x) { return x.status === 'active'; }).length;\n  $('k-total').textContent = t.length;\n  $('k-rate').textContent = t.length ? Math.round(done / t.length * 100) + '%' : '-';\n  $('k-rate-l').textContent = done + ' of ' + t.length + ' completed';\n  $('k-attn').textContent = attn;\n  $('k-cust').textContent = act;\n  $('k-cust-l').textContent = 'of ' + c.length + ' total customers';\n  bars('agents', count(t, 'agent')); bars('plans', count(c, 'plan')); bars('statuses', count(c, 'status'));\n  $('recent').innerHTML = t.slice(0, 8).map(function (x) {\n    return '<tr><td>' + esc(when(x.createdAt)) + '</td><td>' + esc(x.agent) + '</td><td>' + esc(x.request) + '</td><td>' + badge(x.status) + '</td></tr>';\n  }).join('') || '<tr><td colspan=\"4\" class=\"muted\">No activity yet.</td></tr>';\n  fill($('f-agent'), Object.keys(count(t, 'agent'))); fill($('f-status'), Object.keys(count(t, 'status'))); fill($('f-cstatus'), Object.keys(count(c, 'status')));\n  renderFeed(); renderCust();\n}\nasync function refresh() {\n  try {\n    var r = await fetch(BASE + '/ops-stats');\n    if (!r.ok) throw new Error('HTTP ' + r.status);\n    var d = await r.json();\n    DATA.tasks = d.tasks || []; DATA.customers = d.customers || [];\n    render();\n    $('dot').className = 'dot'; $('upd').textContent = 'Updated ' + new Date().toLocaleTimeString();\n  } catch (e) { $('dot').className = 'dot off'; $('upd').textContent = 'Offline: ' + e.message; }\n}\n['f-agent', 'f-status'].forEach(function (i) { $(i).onchange = renderFeed; });\n$('f-cstatus').onchange = renderCust; $('q').oninput = renderCust; $('refresh').onclick = refresh;\n$('nav').onclick = function (e) {\n  var v = e.target.getAttribute('data-v'); if (!v) return;\n  document.querySelectorAll('nav button').forEach(function (b) { b.className = b === e.target ? 'on' : ''; });\n  document.querySelectorAll('.view').forEach(function (x) { x.className = 'view' + (x.id === 'v-' + v ? ' on' : ''); });\n  $('title').textContent = TITLES[v][0]; $('sub').textContent = TITLES[v][1];\n};\nrefresh(); setInterval(refresh, 15000);\n\nasync function post(path, body) {\n  var r = await fetch(BASE + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});\n  var t = await r.text();\n  if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + t.slice(0, 200));\n  try { return JSON.parse(t); } catch (e) { return t; }\n}\nfunction makeChat(cfg) {\n  var history = '';\n  function add(cls, text) { var d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text; $(cfg.log).appendChild(d); $(cfg.log).scrollTop = $(cfg.log).scrollHeight; return d; }\n  add('a', cfg.welcome);\n  async function send() {\n    var message = $(cfg.input).value.trim(); if (!message) return;\n    $(cfg.input).value = ''; add('u', message);\n    var b = $(cfg.btn); b.disabled = true; var wait = add('a', 'Thinking...');\n    try {\n      var res = await post(cfg.path, {message: message, history: history});\n      var reply = res.reply || JSON.stringify(res);\n      wait.textContent = reply; history += 'User: ' + message + '\\nAssistant: ' + reply + '\\n'; refresh();\n    } catch (e) { wait.textContent = 'Error: ' + e.message; }\n    b.disabled = false;\n  }\n  $(cfg.btn).onclick = send;\n  $(cfg.input).addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });\n  $(cfg.samples).onclick = function (e) { if (e.target.className === 'chip') { $(cfg.input).value = e.target.textContent; send(); } };\n}\nmakeChat({log: 'cmsgs', input: 'cmsg', btn: 'csend', samples: 'csamples', path: '/ops-company', welcome: 'Hello. I can answer questions about askOsca: our services, data, process, markets and results. What would you like to know?'});\nmakeChat({log: 'log', input: 'msg', btn: 'send-chat', samples: 'samples', path: '/ops-chat', welcome: 'Customer enquiry simulator. Ask as a customer would, and the call centre agent will look up the CRM.'});\n\nasync function runAdmin() {\n  var request = $('req').value.trim(); if (!request) return;\n  var b = $('send-admin'); b.disabled = true; $('admin-out').textContent = 'Working...';\n  try {\n    var res = await post('/ops-admin', {request: request});\n    $('admin-out').textContent = typeof res === 'string' ? res : (res.reply || res.output || res.result || JSON.stringify(res, null, 2));\n    refresh();\n  } catch (e) { $('admin-out').textContent = 'Error: ' + e.message; }\n  b.disabled = false;\n}\n$('send-admin').onclick = runAdmin;\n$('chips').onclick = function (e) { if (e.target.className === 'chip') { $('req').value = e.target.textContent; $('req').focus(); } };\n</script>\n</body>\n</html>\n",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "18ef000b-9b25-4891-b67d-9b0c6ccfdb8e",
+      "name": "Company Chat Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        1216
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ops-company",
+        "responseMode": "responseNode"
+      },
+      "webhookId": "38037c23-249d-4b3a-a304-49d918562408"
+    },
+    {
+      "id": "ec75bcfd-bd46-4b17-b965-efef23c1bbd4",
+      "name": "Company Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        272,
+        1344
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Conversation so far:\n{{ $json.body.history || \"(none)\" }}\n\nQuestion: {{ $json.body.message }}",
+        "options": {
+          "systemMessage": "You are the askOsca Company Assistant, an internal knowledge assistant for the askOsca team. Answer company-related questions using ONLY the knowledge below. Be professional, concise and friendly. Use short paragraphs or bullet points.\n\nIf the answer is not in the knowledge below, say you do not have that information and suggest the team confirm it or schedule a call via askosca.com. Never invent prices, contact details, names, dates or statistics. For questions unrelated to askOsca or its services, politely say you can only help with company questions.\n\nCOMPANY KNOWLEDGE (source: askosca.com)\n- Since 2013, askOsca has generated leads for thousands of companies. It helps clients get highly qualified leads, book more meetings and increase sales conversions.\n- Core service: telemarketing and pipeline generation. Telemarketers hold personal conversations with potential leads to build trust, ask qualifying questions to check fit, schedule appointments for sales reps, and make follow-up calls to leads who are not ready to buy. It can be scaled up or down with business needs.\n- Data: clients get contact email and phone number plus the technology the prospect uses, as a starting point for the conversation. Data is verified in real time before it lands in the client CRM. If askOsca does not find the right email for a lead, the client is not charged.\n- Targeting: clients describe the market they want and askOsca finds companies matching their buyer profile, filtered by location, industry and other criteria. askOsca studies the client Ideal Customer Profile and persona definition so conversations are productive.\n- Method and tools: the SPIN sales and marketing methodology; high performance dialers, AI based tools and rich intent data.\n- BPO: trained professionals across all time zones, using models suited to customer retention and profit. askOsca also trains other companies for increased conversions.\n- Social media: social media marketing strategies to grow market share.\n- International: expertise used in Australia, New Zealand, Europe, the United Kingdom, North America, Latin America, the Middle East and Africa.\n- Stats shown on the website: 10 million dollars of pipeline generated, 10X return on investment, 60+ countries (EMEA, North America, APAC, LATAM), 100+ million contacts, 4 thousand clients served.\n- Clients shown on the website include Santam, Capfin, DirectAxis, Homechoice, Webhelp, MSP360 and others.\n- Testimonials: Geoff Inns of SWZD praised the timeliness and quality of lead generation. Alyssa Driver, VP of Operations at Anteriad, praised the transparency and reliability of the partnership. Yin Shaw, CEO of Timtura.inc, said leads from askOsca were over 300% more likely to convert than leads from their old contact form.\n- Next step for prospects: schedule a call to discuss pipeline generation needs.\n- Brand style: Poppins, Montserrat and Open Sans fonts; colours #0b455f, #2ea3f2, #5fbae9, #d7df27."
+        }
+      }
+    },
+    {
+      "id": "dc7c7504-7991-451c-9069-0656d44eb327",
+      "name": "Claude (Company Assistant)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        352,
+        1568
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "id": "2ca194ed-2183-4611-bb96-41d4d3cb22b3",
+      "name": "Log Company Question",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        1344
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pZW1Q5CoYf3mfmH4",
+          "cachedResultName": "ops_task_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agent": "company_assistant",
+            "request": "={{ $('Company Chat Request').item.json.body.message }}",
+            "result": "={{ $json.output }}",
+            "status": "completed"
+          },
+          "schema": [
+            {
+              "id": "agent",
+              "displayName": "agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "request",
+              "displayName": "request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "203be27b-96c7-4832-91dc-594a3aeea66b",
+      "name": "Respond Company Chat",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        848,
+        1344
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { agent: 'company_assistant', reply: $('Company Assistant').item.json.output } }}"
+      }
+    },
+    {
+      "id": "3e01f85b-d43d-4d2f-8ea3-300d183368c6",
+      "name": "Stats Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        1024
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "ops-stats",
+        "responseMode": "responseNode"
+      },
+      "webhookId": "b4660414-93ab-4bc1-b435-d925e90df3fb"
+    },
+    {
+      "id": "56d82777-3378-4d23-9e4d-c677b73403d5",
+      "name": "Read Task Log (Stats)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        1152
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pZW1Q5CoYf3mfmH4",
+          "cachedResultName": "ops_task_log"
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "createdAt",
+        "orderByDirection": "DESC"
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "45e4c693-8c70-410c-a8fd-24f7b3db415c",
+      "name": "Read Customers (Stats)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        1152
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "OuLYqnx2dY427xqJ",
+          "cachedResultName": "ops_crm_customers"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "91d28c85-e6c6-4d60-8040-8e4ee1405aab",
+      "name": "Build Stats JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        1152
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tasks = $('Read Task Log (Stats)').all().map(i => i.json).filter(r => r.agent);\nconst customers = $input.all().map(i => i.json).filter(r => r.customer_name);\nreturn [{ json: { generatedAt: new Date().toISOString(), tasks: tasks.slice(0, 100), customers } }];"
+      }
+    },
+    {
+      "id": "773b9177-6e27-45be-b224-0babaac44a77",
+      "name": "Respond Stats",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        944,
+        1152
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem"
+      }
+    },
+    {
+      "id": "d964e21e-d70e-494d-afb9-ab74c7fb97df",
+      "name": "Dashboard Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        448
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "ops-dashboard",
+        "responseMode": "responseNode"
+      },
+      "webhookId": "55e2902b-455c-4393-b415-88a2ecebe573"
+    },
+    {
+      "id": "7b77faf0-4111-4a5e-a718-5ad02d4c0ec0",
+      "name": "Read Task Log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        576
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pZW1Q5CoYf3mfmH4",
+          "cachedResultName": "ops_task_log"
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "createdAt",
+        "orderByDirection": "DESC"
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b93eb27d-76e8-49c3-b2a6-c32834cab576",
+      "name": "Build Dashboard HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        576
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.agent);\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst counts = {};\nfor (const r of rows) counts[r.agent] = (counts[r.agent] || 0) + 1;\nconst cards = Object.entries(counts).map(([a, n]) => '<div class=\"card\"><div class=\"n\">' + n + '</div><div>' + esc(a) + '</div></div>').join('');\nconst body = rows.slice(0, 25).map(r => '<tr><td>' + esc(r.createdAt) + '</td><td>' + esc(r.agent) + '</td><td>' + esc(r.request) + '</td><td>' + esc(r.result).slice(0, 200) + '</td><td>' + esc(r.status) + '</td></tr>').join('');\nconst html = '<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>AI Operations Centre</title><style>@import url(https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Open+Sans:wght@400;600&display=swap);*{box-sizing:border-box}body{font-family:Open Sans,Arial,sans-serif;margin:0;background:#f4f9fc;color:#333}header{background:#0b455f;color:#fff;padding:2rem 3rem;border-bottom:4px solid #d7df27}h1{font-family:Montserrat,sans-serif;margin:0;font-weight:700}header p{margin:.4rem 0 0;color:#7EBEC5}main{padding:2rem 3rem}.cards{display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:2rem}.card{background:#fff;padding:1.2rem 1.8rem;border-radius:6px;border-top:4px solid #2ea3f2;box-shadow:0 2px 8px #0b455f22;text-align:center;min-width:140px}.n{font-family:Montserrat,sans-serif;font-size:2.2rem;font-weight:700;color:#2ea3f2}table{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 2px 8px #0b455f22}th{background:#0b455f;color:#fff;font-family:Montserrat,sans-serif;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em}td,th{padding:.7rem;border-bottom:1px solid #e3eef4;text-align:left;font-size:.9rem}</style></head><body><header><h1>AI Operations Centre</h1><p>Completed tasks across your agents</p></header><main><div class=\"cards\"><div class=\"card\"><div class=\"n\">' + rows.length + '</div><div>total tasks</div></div>' + cards + '</div><table><tr><th>Time</th><th>Agent</th><th>Request</th><th>Result</th><th>Status</th></tr>' + body + '</table></main></body></html>';\nreturn [{ json: { html } }];"
+      }
+    },
+    {
+      "id": "f6f5e7b2-3071-4717-abdd-998a6f308a1f",
+      "name": "Respond Dashboard",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        720,
+        576
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Admin Request": {
+      "main": [
+        [
+          {
+            "node": "Administration Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Administration Agent": {
+      "main": [
+        [
+          {
+            "node": "Log Admin Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Admin)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Administration Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "admin_get_customers": {
+      "ai_tool": [
+        [
+          {
+            "node": "Administration Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "admin_update_customer": {
+      "ai_tool": [
+        [
+          {
+            "node": "Administration Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Admin Task": {
+      "main": [
+        [
+          {
+            "node": "Respond Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Chat": {
+      "main": [
+        [
+          {
+            "node": "Call Centre Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Centre Agent": {
+      "main": [
+        [
+          {
+            "node": "Log Call Centre Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Call Centre)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Call Centre Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lookup_customers": {
+      "ai_tool": [
+        [
+          {
+            "node": "Call Centre Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Chat Request": {
+      "main": [
+        [
+          {
+            "node": "Call Centre Agent (Web)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Centre Agent (Web)": {
+      "main": [
+        [
+          {
+            "node": "Log Web Chat Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Web Chat)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Call Centre Agent (Web)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "web_lookup_customers": {
+      "ai_tool": [
+        [
+          {
+            "node": "Call Centre Agent (Web)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Web Chat Task": {
+      "main": [
+        [
+          {
+            "node": "Respond Web Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "App Page Request": {
+      "main": [
+        [
+          {
+            "node": "Respond App Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Chat Request": {
+      "main": [
+        [
+          {
+            "node": "Company Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Assistant": {
+      "main": [
+        [
+          {
+            "node": "Log Company Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Company Assistant)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Company Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Company Question": {
+      "main": [
+        [
+          {
+            "node": "Respond Company Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stats Request": {
+      "main": [
+        [
+          {
+            "node": "Read Task Log (Stats)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Task Log (Stats)": {
+      "main": [
+        [
+          {
+            "node": "Read Customers (Stats)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Customers (Stats)": {
+      "main": [
+        [
+          {
+            "node": "Build Stats JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Stats JSON": {
+      "main": [
+        [
+          {
+            "node": "Respond Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard Request": {
+      "main": [
+        [
+          {
+            "node": "Read Task Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Task Log": {
+      "main": [
+        [
+          {
+            "node": "Build Dashboard HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Dashboard HTML": {
+      "main": [
+        [
+          {
+            "node": "Respond Dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "dynamic",
+    "timezone": "Africa/Johannesburg",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 7,
+  "meta": null,
+  "active": true
+}
